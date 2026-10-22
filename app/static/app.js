@@ -192,12 +192,14 @@ function linkControl(provider) {
       const origin = window.location.origin;
       // Windows: python3 is a Store alias stub and bare `curl` is a
       // PowerShell alias — the working spellings are py/python + curl.exe.
+      // `;` chains in PowerShell but not CMD, so wrap the whole chain in
+      // `cmd /c "… && …"`: one line that runs in CMD, PowerShell 5.1 and
+      // PowerShell 7+, and only starts python when curl succeeded.
       const win = /Windows/i.test(navigator.userAgent);
       const fetchCmd = win ? "curl.exe" : "curl -s";
       const runCmd = win ? "python" : "python3";
-      const command = win
-        ? `${fetchCmd} ${origin}/static/link-relay.py -o link-relay.py; ${runCmd} link-relay.py --server ${origin} --code ${body.code}`
-        : `${fetchCmd} ${origin}/static/link-relay.py -o link-relay.py && ${runCmd} link-relay.py --server ${origin} --code ${body.code}`;
+      const download = `${fetchCmd} ${origin}/static/link-relay.py -o link-relay.py && ${runCmd} link-relay.py --server ${origin} --code ${body.code}`;
+      const command = win ? `cmd /c "${download}"` : download;
       hint.innerHTML = "";
       const box = document.createElement("div");
       box.className = "link-cmd";

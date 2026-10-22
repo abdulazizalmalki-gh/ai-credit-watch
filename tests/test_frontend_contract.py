@@ -71,6 +71,30 @@ def test_copy_button_has_non_secure_context_fallback(needle):
     assert needle in JS
 
 
+def test_windows_relay_command_is_cmd_cross_shell_safe():
+    """One command line that works in CMD, PowerShell 5.1 and PowerShell 7+.
+
+    `;` separates statements in PowerShell but not CMD, and `&&` only became a
+    PowerShell separator in v7 — so the Windows branch wraps the shared
+    `curl … && python …` chain in `cmd /c "…"`. Pin it so a regression back to
+    shell-specific syntax fails loudly, and pin that the server URL and pairing
+    code stay dynamic (no hardcoded host or code).
+    """
+    download = re.search(r"const download = `([^`]*)`", JS)
+    assert download, "expected a single shared download+run chain"
+    chain = download.group(1)
+    assert "; " not in chain, "CMD does not chain with ';' — must use &&"
+    assert "&&" in chain, "python must run only after a successful download"
+    assert chain.startswith("${fetchCmd} ") and " ${runCmd} " in chain
+    assert "${origin}/static/link-relay.py" in chain
+    assert "--server ${origin}" in chain and "--code ${body.code}" in chain
+    # No baked-in host, port or pairing code in the chain.
+    assert not re.search(r"https?://\d|\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}", chain)
+    # Windows wraps that exact chain in cmd /c "…"; other shells use it bare.
+    assert re.search(r'const command = win \? `cmd /c "\$\{download\}"` : download;', JS), \
+        "Windows command must be cmd /c \"…\" around the shared chain"
+
+
 def test_secret_like_strings_are_not_hardcoded_in_assets():
     for asset, text in (("index.html", HTML), ("app.js", JS), ("style.css", CSS)):
         assert not re.search(r"(?i)(api[_-]?key|bearer)\s*[:=]\s*[\"'][^\"']{12,}", text), asset
