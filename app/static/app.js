@@ -41,6 +41,8 @@ function money(amount, currency) {
     minimumFractionDigits: minimum,
     maximumFractionDigits: maximum,
   });
+  // Percent is a suffix, not a currency prefix ("23.86%", never "%23.86").
+  if (currency === "%") return `${amount < 0 ? "-" : ""}${formatted}%`;
   return `${amount < 0 ? "-" : ""}${symbol}${formatted}`;
 }
 
@@ -87,8 +89,10 @@ function primaryBalance(provider) {
 
 function line(label, value, className = "", note = "") {
   const li = document.createElement("li");
+  // className lands on the row itself (e.g. "strong" for emphasized lines).
+  if (className) li.className = className;
   const k = document.createElement("span");
-  k.className = "k" + (className ? " " + className : "");
+  k.className = "k";
   k.textContent = label;
   if (note) {
     const sub = document.createElement("span");
@@ -323,7 +327,7 @@ function card(provider) {
       others.forEach((b) => {
         // spec-only rows (no number) put their text under the label, not "—"
         const value = b.amount === null && b.note ? "" : money(b.amount, b.currency);
-        list.append(line(b.label, value, "", b.note || ""));
+        list.append(line(b.label, value, b.emphasis ? "strong" : "", b.note || ""));
       });
       node.append(list);
     }

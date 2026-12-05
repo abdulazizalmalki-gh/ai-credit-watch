@@ -164,6 +164,11 @@ def test_build_result_turns_percentages_into_credits_via_quota_config():
 
     assert result.ok
     lines = {b.label: b for b in result.balances}
+    # the used percentage leads the card, bold, even when ceilings exist
+    assert result.balances[0].label == "Used (7-day)"
+    assert result.balances[0].amount == 25.0
+    assert result.balances[0].currency == "%"
+    assert result.balances[0].emphasis is True
     # full card: remaining + used + ceiling per window, plus plan lines
     assert lines["Credits left (7-day)"].amount == 7500.0
     assert lines["Credits left (7-day)"].primary is True
@@ -181,6 +186,7 @@ def test_build_result_without_ceilings_shows_percentages_only():
     assert result.ok
     assert result.balances[0].label == "Used (5-hour)"
     assert result.balances[0].amount == 50.0
+    assert result.balances[0].emphasis is True
     assert "percentages only" in (result.note or "")
 
 
@@ -241,7 +247,10 @@ async def test_provider_merges_gateway_quota_with_key_models(monkeypatch):
     labels = [b.label for b in result.balances]
     assert "Credits left (7-day)" in labels
     assert any(b.label.startswith("Models available") for b in result.balances)
-    assert result.balances[0].primary is True  # quota leads the card
+    # the bold used-% line is the first entry; the quota headline stays primary
+    assert result.balances[0].label == "Used (7-day)"
+    assert result.balances[0].emphasis is True
+    assert [b for b in result.balances if b.primary][0].label == "Credits left (7-day)"
     assert result.meta["spec"] == "standard"
     assert set(seen) >= {"usage", "quota-config", "subscription"}
 

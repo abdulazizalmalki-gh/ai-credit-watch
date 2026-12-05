@@ -166,8 +166,9 @@ def build_result(usage: dict, quota: dict, subscription: dict, addon: dict) -> P
     ceilings = quota.get(spec) if isinstance(quota.get(spec), dict) else {}
     resets: dict[str, str] = {}
 
-    # Full card: per window show remaining, used and the ceiling (Credits) or
-    # the percentage when the plan's quota-config has no such ceiling.
+    # Full card: per window lead with the used percentage (bold — the number
+    # that tells you how close the window is to stopping you), then remaining,
+    # used and the ceiling in Credits when the plan's quota-config has one.
     window_lines: list[Balance] = []
     for field, reset_field, quota_key, label in WINDOWS:
         fraction = used_fraction(usage.get(field))
@@ -177,6 +178,15 @@ def build_result(usage: dict, quota: dict, subscription: dict, addon: dict) -> P
         reset_iso = _iso_from_millis(usage.get(reset_field))
         if reset_iso:
             resets[label] = reset_iso
+        window_lines.append(
+            Balance(
+                label=f"Used ({label})",
+                amount=round(fraction * 100, 2),
+                currency="%",
+                kind=KIND_USED,
+                emphasis=True,
+            )
+        )
         ceiling = to_float(ceilings.get(quota_key)) if ceilings else None
         if ceiling:
             used = round(fraction * ceiling, 2)
@@ -188,10 +198,6 @@ def build_result(usage: dict, quota: dict, subscription: dict, addon: dict) -> P
             )
             window_lines.append(
                 Balance(label=f"Window ceiling ({label})", amount=ceiling, currency="Credits", kind=KIND_LIMIT)
-            )
-        else:
-            window_lines.append(
-                Balance(label=f"Used ({label})", amount=round(fraction * 100, 2), currency="%", kind=KIND_USED)
             )
 
     addon_remaining = to_float(addon.get("remainingCredits"))
@@ -255,7 +261,7 @@ def build_result(usage: dict, quota: dict, subscription: dict, addon: dict) -> P
             ),
             meta=meta,
         )
-    if any(b.currency == "%" for b in balances):
+    if not any(b.kind == KIND_LIMIT for b in balances):
         note_bits.append("Quota ceilings unavailable; lines show percentages only.")
 
     meta["window_resets"] = resets

@@ -145,6 +145,9 @@ select, .btn {
 .lines .val { font-variant-numeric: tabular-nums; }
 .lines .k { color: var(--muted); }
 .lines .sub { color: var(--muted); font-size: 11px; opacity: 0.85; }
+/* Emphasized rows (e.g. the Alibaba used-% line): bold, full-strength label. */
+.lines li.strong .k, .lines li.strong .val { font-weight: 700; }
+.lines li.strong .k { color: var(--text); }
 
 .link-box { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; flex-wrap: wrap; }
 .link-alt {

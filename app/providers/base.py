@@ -44,6 +44,8 @@ class Balance:
     primary: bool = False
     #: optional detail line rendered under the label (e.g. model specs)
     note: str | None = None
+    #: render the line bold (the metric the card wants you to see first)
+    emphasis: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -53,6 +55,7 @@ class Balance:
             "kind": self.kind,
             "primary": self.primary,
             "note": self.note,
+            "emphasis": self.emphasis,
         }
 
 

@@ -48,6 +48,17 @@ def test_frontend_calls_the_documented_endpoints():
     assert "/api/balances" in JS
 
 
+def test_emphasized_balance_lines_render_bold():
+    """The API's `emphasis` flag must reach the row as the CSS bold class."""
+    assert 'b.emphasis ? "strong" : ""' in JS
+    assert re.search(r"\.lines li\.strong \.k, \.lines li\.strong \.val \{ font-weight: 700", CSS)
+
+
+def test_percent_values_render_with_a_percent_sign():
+    """A used-% line must read '23.86%', not a bare unitless number."""
+    assert 'if (currency === "%")' in JS
+
+
 def test_frontend_hides_unconfigured_providers():
     """No placeholder card unless the server opts in; the env var is named in the footer."""
     assert "show_unconfigured" in JS

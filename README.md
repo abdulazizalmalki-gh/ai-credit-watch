@@ -21,7 +21,7 @@ Currently ships with:
 | **OpenAI** | `GET /organization/costs`, `GET /organization/usage/completions` | spend for the last 30 days and today, average per day, plus tokens and model requests — *admin key only, and admin keys cannot read `/v1/models` (a plain project key gets an explanatory card instead)* |
 | **Moonshot / Kimi** | `GET /v1/users/me/balance` | available balance (= cash + voucher), cash and voucher separately; region-bound keys (`.ai` USD / `.cn` CNY) are auto-detected — no admin key needed |
 | **Anthropic** | `GET /organizations/cost_report`, `GET /organizations/usage_report/messages` | spend for the last 30 days and today, average per day, tokens and cache reads/writes (cost arrives in cents) — *needs an admin credential* |
-| **Alibaba Token Plan (Qwen)** | `GET {token-plan base}/models` + the official CLI console gateway | subscription alive + models it can call (key), and the Credits windows (5-hour / 7-day / monthly + extra bundles) via a one-click **console session link** — Alibaba exposes quota only through the console API, so the card links a short-lived access token instead of a balance endpoint |
+| **Alibaba Token Plan (Qwen)** | `GET {token-plan base}/models` + the official CLI console gateway | subscription alive + models it can call (key), and the Credits windows (5-hour / 7-day / monthly + extra bundles) via a one-click **console session link** — each window leads with its **used %** in bold; Alibaba exposes quota only through the console API, so the card links a short-lived access token instead of a balance endpoint |
 
 Adding a provider is one ~40-line file (see [Adding a provider](#adding-a-provider)).
 
