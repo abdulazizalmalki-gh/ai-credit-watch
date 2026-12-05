@@ -34,7 +34,8 @@ def test_every_element_looked_up_by_js_exists_in_html():
 
 def test_html_loads_the_assets_that_exist():
     for match in re.findall(r'(?:src|href)="(/static/[^"]+)"', HTML):
-        assert (STATIC / Path(match).name).is_file(), f"index.html references missing {match}"
+        # asset URLs may carry a ?v= cache-buster; the file on disk is the path
+        assert (STATIC / Path(match.split("?")[0]).name).is_file(), f"index.html references missing {match}"
 
 
 def test_frontend_never_renders_a_full_key():

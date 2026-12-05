@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import os
 import secrets
 import time
@@ -14,7 +15,7 @@ from typing import Any
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
@@ -23,6 +24,26 @@ from .providers import Provider, ProviderResult, build_providers, catalog
 from .ratelimit import RefreshLimiter, client_key
 
 STATIC_DIR = Path(__file__).parent / "static"
+
+
+# Cache-busting: asset URLs carry a content hash, so any deploy that changes
+# app.js/style.css is a NEW url and can never be served from a stale browser
+# cache. Without it, a long-lived auto-refreshing tab keeps the old script
+# forever (it re-fetches data, never the page).
+def _asset_version() -> str:
+    digest = hashlib.sha256()
+    for name in ("app.js", "style.css"):
+        digest.update((STATIC_DIR / name).read_bytes())
+    return digest.hexdigest()[:12]
+
+
+ASSET_VERSION = _asset_version()
+INDEX_HTML = (
+    (STATIC_DIR / "index.html")
+    .read_text(encoding="utf-8")
+    .replace('/static/app.js"', f'/static/app.js?v={ASSET_VERSION}"')
+    .replace('/static/style.css"', f'/static/style.css?v={ASSET_VERSION}"')
+)
 
 CACHE_TTL_SECONDS = float(os.getenv("CACHE_TTL_SECONDS", "60"))
 HTTP_TIMEOUT_SECONDS = float(os.getenv("HTTP_TIMEOUT_SECONDS", "15"))
@@ -314,8 +335,10 @@ async def api_balances(request: Request, refresh: bool = False) -> Any:
 
 
 @app.get("/", include_in_schema=False)
-async def index() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+async def index() -> HTMLResponse:
+    # no-cache: the page must revalidate on every load so a deploy's new asset
+    # hash actually reaches the browser.
+    return HTMLResponse(INDEX_HTML, headers={"Cache-Control": "no-cache"})
 
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

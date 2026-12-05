@@ -103,6 +103,24 @@ def test_unconfigured_providers_are_reported_not_fatal(client):
     assert body["providers"][0]["balances"] == []
 
 
+def test_index_cache_busts_assets(client):
+    """A stale browser cache must never survive a deploy: the page revalidates
+    (no-cache) and asset URLs carry the content hash of app.js + style.css."""
+    import hashlib
+
+    from app.main import ASSET_VERSION, STATIC_DIR
+
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-cache"
+    digest = hashlib.sha256()
+    for name in ("app.js", "style.css"):
+        digest.update((STATIC_DIR / name).read_bytes())
+    assert ASSET_VERSION == digest.hexdigest()[:12]
+    assert f'/static/app.js?v={ASSET_VERSION}"' in response.text
+    assert f'/static/style.css?v={ASSET_VERSION}"' in response.text
+
+
 def test_unconfigured_providers_are_hidden_by_default(client):
     """The page filters them out; the API still lists them so the UI can name the env var."""
     balances = client.get("/api/balances").json()
